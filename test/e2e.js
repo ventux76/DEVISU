@@ -28,6 +28,26 @@ function minimized(pid) {
   return false;
 }
 
+// Le strisce del bordo di quel processo, come le vede Windows.
+const RECT = koffi.struct('RECT', { left: 'int32', top: 'int32', right: 'int32', bottom: 'int32' });
+const GetWindowRect = user32.func('bool __stdcall GetWindowRect(intptr_t h, _Out_ RECT *r)');
+const IsWindowVisible = user32.func('bool __stdcall IsWindowVisible(intptr_t h)');
+const GetWindowLong = user32.func('int32 __stdcall GetWindowLongW(intptr_t h, int index)');
+const GetWindowDisplayAffinity = user32.func('bool __stdcall GetWindowDisplayAffinity(intptr_t h, _Out_ uint32 *affinity)');
+function borders(pid) {
+  const found = [];
+  for (let h = 0; (h = FindWindowEx(0, h, null, 'Devisu bordo'));) {
+    const owner = [0], affinity = [0], r = {};
+    GetWindowThreadProcessId(h, owner);
+    if (owner[0] !== pid) continue;
+    GetWindowRect(h, r);
+    GetWindowDisplayAffinity(h, affinity);
+    found.push({ rect: [r.left, r.top, r.right, r.bottom], visible: IsWindowVisible(h),
+      hidden: affinity[0] === 0x11, through: (GetWindowLong(h, -20) & 0x20) !== 0 }); // WDA_EXCLUDEFROMCAPTURE, WS_EX_TRANSPARENT
+  }
+  return found;
+}
+
 const PART = process.env.E2E_PART;
 const exe = process.argv[2] || require('electron');
 const args = process.argv[2] ? [] : [path.join(__dirname, '..')];
@@ -299,6 +319,7 @@ async function visione() {
   await host.shot('tentativo');
   await until(async () => (await host.text('error')).length > 0, 30000, 'errore a chi condivide');
   check('errore visibile a chi condivide', !minimized(host.pid) && await host.shown('error'), await host.text('error'));
+  check('nessun bordo senza collegamento', borders(host.pid).length === 0);
   check('barra chiusa dopo l\'errore', !(await hasBar()));
   for (const c of [host, viewer]) await c.js('window.RTCPeerConnection = window.R; 0');
 
@@ -310,6 +331,20 @@ async function visione() {
   await until(() => minimized(host.pid), 5000, 'finestra ridotta');
   check('collegati: finestra ridotta a icona', true, await host.text('live-title'));
   check('nome della rubrica durante la sessione', (await viewer.text('viewer-name')).startsWith('PC ufficio · '), await viewer.text('viewer-name'));
+
+  // Il bordo segna lo schermo condiviso, lascia passare i clic ed è escluso dalla cattura.
+  const strips = borders(host.pid);
+  const thin = ({ rect: [l, t, r, b] }) => Math.min(r - l, b - t) <= 24;
+  check('bordo attorno allo schermo condiviso', strips.length === 4 && strips.every((b) => b.visible && b.hidden && b.through && thin(b)), JSON.stringify(strips));
+  const second = await viewer.js(`(() => { const o = document.getElementById('screens'); if (o.options.length < 2) return false;
+    o.selectedIndex = 1; o.dispatchEvent(new Event('change')); return true; })()`);
+  if (second) {
+    const moved = await until(() => { const now = borders(host.pid); return now.length === 4 && now[0].rect.join() !== strips[0].rect.join() && now; }, 8000, 'bordo spostato').catch(() => null);
+    check('il bordo segue il cambio di schermo', !!moved && moved.every((b) => b.visible && b.hidden && b.through && thin(b)), JSON.stringify(moved));
+    await viewer.js(`(() => { const o = document.getElementById('screens'); o.selectedIndex = 0; o.dispatchEvent(new Event('change')); })()`);
+    await until(() => { const now = borders(host.pid); return now.length === 4 && now.some((b) => b.rect.join() === strips[0].rect.join()); }, 8000, 'ritorno al primo schermo');
+    await host.js('window.tracks = tracks.slice(-1); 0');
+  }
 
   // Cattura interrotta da sola: si riprende.
   await sleep(2200);
@@ -338,6 +373,7 @@ async function visione() {
   await bar.js('setTimeout(() => window.close(), 50); 0');
   await until(() => viewer.shown('call'), 8000, 'fine per chi guarda');
   await until(() => host.shown('mine-idle'), 8000, 'fine per chi condivide');
+  check('bordo tolto a fine condivisione', borders(host.pid).length === 0);
   check('chiudere la barra ferma la condivisione', await host.js('tracks.every((t) => t.readyState === "ended")'));
 }
 

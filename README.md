@@ -14,6 +14,7 @@ Serve la 1.1 o una versione successiva su entrambi i PC: la 1.0 non è compatibi
 un clic mostra le novità, le stesse di [CHANGELOG.md](CHANGELOG.md).
 
 Chi condivide può lasciare solo la visione e vede sempre una barra ambra con **Interrompi**: chiuderla ferma la condivisione.
+Un bordo ambra segna lo schermo che l'altra persona sta vedendo; compare solo a chi condivide e non intralcia i clic.
 Dopo ogni richiesta non accettata le successive restano in pausa, da 5 secondi fino a 10 minuti; vale per chiunque,
 perché chi chiama è anonimo. Togliendo la spunta a **Ricevi richieste di collegamento** il PC non risponde a nessuno
 (alla riapertura la spunta torna attiva).

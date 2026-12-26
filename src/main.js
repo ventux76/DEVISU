@@ -5,6 +5,7 @@ const { randomInt } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const border = require('./border');
 const input = require('./input');
 const { Contacts } = require('./contacts');
 
@@ -58,6 +59,7 @@ function createWindow() {
 function updateArea() {
   const d = screen.getAllDisplays().find((x) => String(x.id) === sharedDisplay);
   input.setArea(d ? screen.dipToScreenRect(null, d.bounds) : null);
+  border.show(hosting?.live && d ? d : null); // solo quando l'altro vede davvero
 }
 
 const showBar = () => { if (hosting) bar?.webContents.send('bar', hosting); };
@@ -88,7 +90,7 @@ function stopHosting() {
   input.releaseAll();
   hosting = null;
   sharedDisplay = null;
-  input.setArea(null);
+  updateArea();
   const b = bar;
   bar = null; // prima di destroy: così 'closed' sa che la chiusura è voluta
   b?.destroy();
@@ -143,6 +145,7 @@ function wireIpc(config) {
   on('host-connected', () => {
     if (!hosting || hosting.live) return;
     hosting.live = true;
+    updateArea();
     showBar();
     win.minimize();
   });

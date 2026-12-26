@@ -2,6 +2,12 @@
 
 La versione è scritta in basso a destra nella schermata principale.
 
+## 1.4.0 (26 dicembre 2026)
+
+Si collega con la 1.1 e le successive; per parlarsi serve almeno la 1.3 su entrambi i PC.
+
+- Durante la condivisione un bordo ambra segna lo schermo visto dall'altra parte, e lo segue se si cambia schermo. Chi guarda non lo vede.
+
 ## 1.3.0 (26 dicembre 2026)
 
 Si collega con la 1.1 e la 1.2, ma per parlarsi serve la 1.3 su entrambi i PC.

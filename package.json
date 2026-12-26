@@ -1,7 +1,7 @@
 {
   "name": "devisu",
   "productName": "Devisu",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Desktop remoto essenziale, da PC a PC",
   "main": "src/main.js",
   "private": true,
